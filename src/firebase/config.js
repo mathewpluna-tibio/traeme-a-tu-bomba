@@ -30,4 +30,4 @@ if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === "true") {
   console.log("Conectado a emuladores locales de Firebase");
 } else {
   console.log("Conectado a Firebase real (producción)");
-}
+} 

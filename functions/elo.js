@@ -10,8 +10,6 @@ function determinarRango(elo) {
   return encontrado ? encontrado.nombre : RANGOS[0].nombre;
 }
 
-// Tabla de puntos por victoria, según la diferencia de Elo con el rival.
-// diferencia = eloPerdedor - eloGanador (positivo = el rival era más fuerte)
 function calcularPuntosVictoria(eloGanador, eloPerdedor) {
   const diferencia = eloPerdedor - eloGanador;
 

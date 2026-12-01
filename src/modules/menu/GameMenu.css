@@ -15,7 +15,8 @@
   background: var(--gm-bg-dark);
   color: var(--gm-text-light);
   display: grid;
-  grid-template-columns: 220px 1fr 300px;
+  /* Barra izquierda más ancha: ~18 % de la pantalla (≈ 345 px en 1920). */
+  grid-template-columns: clamp(240px, 18vw, 360px) 1fr 300px;
   height: 100vh;
   overflow: hidden;
 }
@@ -103,25 +104,59 @@
 
 /* --- Tarjeta de perfil --- */
 .gm-profile-card {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px;
+  gap: 12px;
+  padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--gm-border-soft);
+  background-color: #1c1d27;
+  /* El banner equipado, recortado para llenar la tarjeta sin deformarse */
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+/* Oscurece el banner para que el texto se lea */
+.gm-profile-card-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(14, 15, 22, 0.55) 0%, rgba(14, 15, 22, 0.8) 100%);
+  pointer-events: none;
+}
+
+/* Marco en miniatura: mismo cálculo que en el perfil (pf-avatar-frame),
+   el avatar ocupa el hueco del marco (holeRatio) y el marco va encima. */
+.gm-profile-frame {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .gm-profile-avatar {
-  width: 40px;
-  height: 40px;
+  aspect-ratio: 1;
+  height: auto;
   border-radius: 50%;
   object-fit: cover;
-  background: #333;
-  flex-shrink: 0;
+  background: #14151c;
+}
+
+.gm-profile-marco {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .gm-profile-info {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;

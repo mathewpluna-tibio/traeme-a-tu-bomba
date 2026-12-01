@@ -22,7 +22,6 @@ export default function RegisterForm({ onBack, onSuccess }) {
     e.preventDefault();
     setError("");
 
-    // Validación de contraseña (RQNF-ING-03)
     if (!validatePassword(password)) {
       setError(
         "La contraseña debe tener mínimo 8 caracteres, una mayúscula y un carácter especial."
@@ -32,7 +31,6 @@ export default function RegisterForm({ onBack, onSuccess }) {
 
     setLoading(true);
     try {
-      // 1. Verificar username (groserías + unicidad, todo en el servidor)
       const resultado = await validarUsername({ username: username.trim() });
 
       if (!resultado.data.valido) {
@@ -46,8 +44,7 @@ export default function RegisterForm({ onBack, onSuccess }) {
         setLoading(false);
         return;
       }
-
-      // 2. Crear cuenta en Firebase Auth (aquí se valida correo duplicado automáticamente)
+      
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       const uid = credential.user.uid;
 

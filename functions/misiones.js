@@ -2,9 +2,6 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { MISIONES_DIARIAS, LOGROS } = require("./misionesCatalogo");
 const { obtenerEventosActivos } = require("./eventos");
 
-/** Acumula en `totales` la recompensa de un logro que se acaba de
- * desbloquear. Compartido por los 3 mecanismos de progreso (aditivo,
- * racha, multi-tipo) para no repetir esta lógica tres veces. */
 function acumularRecompensas(logro, totales) {
   if (logro.recompensaCoronas) totales.coronas += logro.recompensaCoronas;
   if (logro.tituloDesbloqueado) totales.titulos.push(logro.tituloDesbloqueado);
@@ -38,8 +35,6 @@ function aplicarTotalesAActualizaciones(totales, actualizaciones) {
   }
 }
 
-/** Progreso normal (aditivo): misiones diarias y la mayoría de los
- * logros permanentes, que suman `cantidad` hacia un `objetivo` fijo. */
 async function registrarProgreso(uid, tipoEvento, cantidad = 1) {
   const firestore = getFirestore();
   const perfilRef = firestore.collection("usuarios").doc(uid);
@@ -52,10 +47,6 @@ async function registrarProgreso(uid, tipoEvento, cantidad = 1) {
     console.error("[Misiones] Error al leer los eventos activos:", err);
   }
 
-  // RQNF-LOGR-02: lectura y escritura en una transacción. Si dos registros
-  // del mismo jugador llegan a la vez, Firestore detecta el conflicto y
-  // repite la transacción con los datos ya actualizados, así un logro
-  // nunca se cobra dos veces.
   await firestore.runTransaction(async (tx) => {
     const perfilSnap = await tx.get(perfilRef);
     if (!perfilSnap.exists) return;
@@ -79,13 +70,6 @@ async function registrarProgreso(uid, tipoEvento, cantidad = 1) {
       actualizaciones["misionesDiarias.lista"] = misionesActualizadas;
     }
 
-    // --- Logros permanentes: progreso aditivo normal ---
-    // OJO: antes era `LOGROS.find(...)`, que solo dejaba avanzar al PRIMER
-    // logro de ese `tipo` en el arreglo. En cuanto hay más de un logro que
-    // comparte el mismo `tipo` (p. ej. varios que cuentan "victoria"), los
-    // demás dejaban de recibir progreso para siempre en cuanto el primero
-    // se desbloqueaba, sin ningún error visible. Con 13 logros varios
-    // comparten `tipo`, así que ahora se recorren TODOS los que apliquen.
     const logrosRelevantes = LOGROS.filter((l) => l.tipo === tipoEvento && !l.esRacha);
 
     for (const logro of logrosRelevantes) {
@@ -104,12 +88,6 @@ async function registrarProgreso(uid, tipoEvento, cantidad = 1) {
       if (desbloqueadoAhora) acumularRecompensas(logro, totales);
     }
 
-    // --- Logros permanentes: "al menos una vez en varias modalidades"
-    // (p. ej. Todoterreno: jugar Estándar + Venenosas + Elementales). Estos
-    // se definen con `tipoMultiple: [tipoA, tipoB, tipoC]` en vez de
-    // `tipo`/`objetivo`. Cada tipo distinto que llega cuenta como "una
-    // casilla marcada" del progreso, sin importar cuántas veces se repita;
-    // se desbloquea cuando llegaron los 3 al menos una vez cada uno. ---
     const logrosMultiples = LOGROS.filter(
       (l) => Array.isArray(l.tipoMultiple) && l.tipoMultiple.includes(tipoEvento)
     );
@@ -135,10 +113,6 @@ async function registrarProgreso(uid, tipoEvento, cantidad = 1) {
       if (desbloqueadoAhora) acumularRecompensas(logro, totales);
     }
 
-    // --- Eventos temporales (RQF-MIS-04) ---
-    // Solo cuenta el progreso mientras el evento está activo; las recompensas
-    // se entregan en el momento de completar la misión, nunca después de que
-    // el evento termine (RQNF-MIS-03).
     try {
       for (const evento of eventosActivos) {
         const progresoEvento = datos.progresoEventos?.[evento.id]?.misiones || {};
@@ -169,20 +143,9 @@ async function registrarProgreso(uid, tipoEvento, cantidad = 1) {
   });
 }
 
-/** Progreso de "racha" (p. ej. Doble Cero / Racha Invencible: victorias
- * SEGUIDAS sin perder ninguna vida). A diferencia de `registrarProgreso`,
- * que solo suma, aquí el llamador ya calculó el valor actual de la racha
- * (contando también cuándo se rompe, volviendo a 0) y este valor
- * simplemente se FIJA como progreso — así una racha rota puede bajar de
- * nuevo a 0 sin que el modelo aditivo lo interprete como un error. Los
- * logros ya desbloqueados son permanentes y no se tocan. */
 async function establecerProgresoRacha(uid, tipoEvento, valorActual) {
   const firestore = getFirestore();
   const perfilRef = firestore.collection("usuarios").doc(uid);
-  // RQNF-LOGR-02: lectura y escritura en una transacción. Si dos registros
-  // del mismo jugador llegan a la vez, Firestore detecta el conflicto y
-  // repite la transacción con los datos ya actualizados, así un logro
-  // nunca se cobra dos veces.
   await firestore.runTransaction(async (tx) => {
     const perfilSnap = await tx.get(perfilRef);
     if (!perfilSnap.exists) return;
@@ -224,12 +187,10 @@ const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 
 const ZONA_HORARIA = "America/Mexico_City";
 
-/** Fecha del día (AAAA-MM-DD) en la hora de México, la misma del ciclo. */
 function fechaDeHoy() {
   return new Date().toLocaleDateString("en-CA", { timeZone: ZONA_HORARIA });
 }
 
-/** 3 misiones al azar del catálogo de la Tabla 1, con su progreso en 0. */
 function elegirMisionesDiarias() {
   return [...MISIONES_DIARIAS]
     .sort(() => Math.random() - 0.5)
@@ -270,8 +231,6 @@ const rotarMisionesDiarias = onSchedule(
   }
 );
 
-// RQF-MIS-01: una cuenta nueva recibe sus 3 misiones del día en cuanto se
-// crea su perfil, sin esperar a la rotación de medianoche.
 const asignarMisionesNuevoUsuario = onDocumentCreated("usuarios/{uid}", async (event) => {
   const snap = event.data;
   if (!snap) return;

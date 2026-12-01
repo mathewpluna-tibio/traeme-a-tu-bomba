@@ -31,6 +31,8 @@ import { useSolicitudesPendientes } from "../../hooks/useAmigos";
 import { usePreferencias } from "../../hooks/usePreferencias";
 import logo from "../../assets/Logo_TATomba.png";
 import UserBomb from "../../assets/UserBomb.png"
+import MarcoPerfil from "../perfil/MarcoPerfil";
+import { marcoDelPerfil, obtenerBanner, tituloVisible } from "../../data/cosmeticos";
 import "./MenuPrincipal.css";
 import "./GameMenu.css";
 
@@ -313,24 +315,28 @@ export default function MenuPrincipal() {
         <div
           className="gm-profile-card"
           onClick={() => { setPerfilUidObjetivo(null); setPantallaActiva("perfil"); }}
-          style={{ cursor: "pointer" }}
+          style={{ cursor: "pointer", backgroundImage: `url(${obtenerBanner(profile?.bannerActivo).imagen})` }}
         >
-          <img
-            className="gm-profile-avatar"
-            src={profile?.fotoPerfil || UserBomb}
-            alt={`Avatar de ${profile?.username || "jugador"}`}
-          />
+          <div className="gm-profile-card-overlay" />
+          <div className="gm-profile-frame">
+            <img
+              className="gm-profile-avatar"
+              src={profile?.fotoPerfil || UserBomb}
+              alt={`Avatar de ${profile?.username || "jugador"}`}
+              style={{ width: `${Math.round(marcoDelPerfil(profile).holeRatio * 118)}%` }}
+            />
+            <MarcoPerfil className="gm-profile-marco" marco={marcoDelPerfil(profile)} />
+          </div>
           <div className="gm-profile-info">
             <span className="gm-profile-name">{profile?.username || user?.email}</span>
             <span className="gm-profile-level">
-              {profile?.estadisticas?.estandar?.rango || "Cadetes Bomberos"}
+              {profile ? tituloVisible(profile) : "Cadetes Bomberos"}
             </span>
           </div>
         </div>
       </div>
     </aside>
 
-    {/* ===================== CONTENIDO CENTRAL (cambia según pantallaActiva) ===================== */}
     {pantallaActiva === "jugar" && (
       <main className="gm-main-panel">
         <div className="gm-main-content">

@@ -1,10 +1,10 @@
-
 import marcoDefault from "../assets/cosmeticos/marcos/Default.png";
 import marcoMetal from "../assets/cosmeticos/marcos/Metal.png";
 import marcoNat from "../assets/cosmeticos/marcos/Nat.png";
 import marcoElectro from "../assets/cosmeticos/marcos/Electro.png";
 import marco007 from "../assets/cosmeticos/marcos/007.png";
 import marcoDino from "../assets/cosmeticos/marcos/Dino.png";
+import marcoKawaii from "../assets/cosmeticos/marcos/Kawaii.png";
 import marcoRangoEntusiastas from "../assets/cosmeticos/marcos/RangoEntusiastas.png";
 import marcoRangoGenios from "../assets/cosmeticos/marcos/RangoGenios.png";
 import marcoRangoSenor from "../assets/cosmeticos/marcos/RangoSenor.png";
@@ -15,6 +15,7 @@ import bannerNat from "../assets/cosmeticos/banners/Nat.jpg";
 import bannerElectro from "../assets/cosmeticos/banners/Electro.png";
 import banner007 from "../assets/cosmeticos/banners/007.png";
 import bannerDino from "../assets/cosmeticos/banners/Dino.jpg";
+import bannerKawaii from "../assets/cosmeticos/banners/Kawaii.jpg";
 
 
 export const MARCOS = {
@@ -22,8 +23,11 @@ export const MARCOS = {
   Metal: { id: "Metal", nombre: "Metal", imagen: marcoMetal, holeRatio: 0.739, rareza: "raro", precio: 75 },
   Nat: { id: "Nat", nombre: "Naturaleza", imagen: marcoNat, holeRatio: 0.654, rareza: "comun", precio: 50 },
   Electro: { id: "Electro", nombre: "Electro", imagen: marcoElectro, holeRatio: 0.695, rareza: "epico", precio: 100 },
-  "007": { id: "007", nombre: "007", imagen: marco007, holeRatio: 0.541, rareza: "legendario", precio: null },
+  // Recompensa del logro "Siete por siete": no se vende ni se da en eventos
+  "007": { id: "007", nombre: "007", imagen: marco007, holeRatio: 0.541, rareza: "legendario", precio: null, origen: "logro" },
   Dino: { id: "Dino", nombre: "Dino", imagen: marcoDino, holeRatio: 0.584, rareza: "epico", precio: 100 },
+  // Exclusivo de eventos (precio null: no se vende en la Tienda)
+  Kawaii: { id: "Kawaii", nombre: "Kawaii", imagen: marcoKawaii, holeRatio: 0.6, rareza: "legendario", precio: null, origen: "evento" },
 };
 
 export const BANNERS = {
@@ -31,8 +35,11 @@ export const BANNERS = {
   Metal: { id: "Metal", nombre: "Metal", imagen: bannerMetal, rareza: "raro", precio: 75 },
   Nat: { id: "Nat", nombre: "Naturaleza", imagen: bannerNat, rareza: "comun", precio: 50 },
   Electro: { id: "Electro", nombre: "Electro", imagen: bannerElectro, rareza: "epico", precio: 100 },
-  "007": { id: "007", nombre: "007", imagen: banner007, rareza: "legendario", precio: null },
+  // Recompensa de logro: no se vende ni se da en eventos
+  "007": { id: "007", nombre: "007", imagen: banner007, rareza: "legendario", precio: null, origen: "logro" },
   Dino: { id: "Dino", nombre: "Dino", imagen: bannerDino, rareza: "epico", precio: 100 },
+  // Exclusivo de eventos (precio null: no se vende en la Tienda)
+  Kawaii: { id: "Kawaii", nombre: "Kawaii", imagen: bannerKawaii, rareza: "legendario", precio: null, origen: "evento" },
 };
 
 
@@ -47,7 +54,6 @@ export const MARCOS_RANGO = {
   "Señor de las Bombas": { id: "rango_senor", nombre: "Marco de Señor", imagen: marcoRangoSenor, holeRatio: 0.52 },
 };
 
-/** Marco que corresponde al rango actual del jugador. */
 export function marcoDeRango(profile) {
   const rango = profile?.estadisticas?.estandar?.rango || "Cadetes Bomberos";
   return MARCOS_RANGO[rango] || MARCOS_RANGO["Cadetes Bomberos"];
@@ -80,7 +86,6 @@ export const TITULOS = [
 
 export const RANGO_INICIAL = "Cadetes Bomberos";
 
-/** Título que se muestra: el equipado, o el rango actual si no hay ninguno. */
 export function tituloVisible(profile) {
   return profile?.tituloActivo || profile?.estadisticas?.estandar?.rango || RANGO_INICIAL;
 }

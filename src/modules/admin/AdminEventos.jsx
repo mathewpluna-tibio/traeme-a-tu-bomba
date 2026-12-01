@@ -202,7 +202,7 @@ function FormularioEvento({ inicial, onCancelar, onGuardado }) {
             {m.cosTipo && m.cosTipo !== "titulo" && opciones.length === 0 && (
               <p className="ad-hint">
                 No hay {m.cosTipo === "marco" ? "marcos" : "banners"} exclusivos registrados. Agrégalos en
-                src/data/cosmeticos.js con <code>precio: null</code> y aparecerán aquí.
+                src/data/cosmeticos.js con <code>precio: null, origen: "evento"</code> y aparecerán aquí.
               </p>
             )}
             {f.misiones.length > 1 && (

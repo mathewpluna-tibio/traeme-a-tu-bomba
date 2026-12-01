@@ -18,6 +18,28 @@ export default function ModalResultados({ partida, user, onVolverAlMenu, onJugar
   const esEmpate = partida.resultado === "empate";
   const misCasillas = partida.jugadores?.[user.uid]?.casillasMarcadas || 0;
   const casillasRival = partida.jugadores?.[uidRival]?.casillasMarcadas || 0;
+  const esElementales = partida.modalidad === "elementales";
+  const misVidas = partida.jugadores?.[user.uid]?.vidas ?? 0;
+  const vidasRival = partida.jugadores?.[uidRival]?.vidas ?? 0;
+  // 1.5 -> "1.5", 2 -> "2" (las venenosas quitan cuartos de vida)
+  const formatoVidas = (v) => String(Math.round(v * 100) / 100);
+
+  // Elo: el servidor lo guarda en partida.cambioElo al terminar. Las
+  // partidas privadas y las de invitados no mueven el Elo.
+  const sinElo =
+    partida.tipo === "privada" ||
+    Object.values(partida.jugadores || {}).some((j) => j.esInvitado);
+  const cambioElo = partida.cambioElo?.[user.uid];
+  let textoElo;
+  let claseElo = "gp-elo-final";
+  if (sinElo) {
+    textoElo = partida.tipo === "privada" ? "Partida privada: sin cambio de Elo" : "Partida con invitado: sin cambio de Elo";
+  } else if (cambioElo === undefined) {
+    textoElo = "Calculando Elo...";
+  } else {
+    textoElo = `${cambioElo > 0 ? "+" : ""}${cambioElo} Elo`;
+    claseElo += cambioElo > 0 ? " gp-elo-final--sube" : cambioElo < 0 ? " gp-elo-final--baja" : "";
+  }
 
   // En una partida privada "jugar de nuevo" es retar otra vez al mismo rival
   // (misma modalidad y clase), no volver al matchmaking general.
@@ -61,12 +83,21 @@ export default function ModalResultados({ partida, user, onVolverAlMenu, onJugar
         {esVictoria && <h2 className="gp-resultado gp-resultado--victoria">¡Victoria!</h2>}
         {esDerrota && <h2 className="gp-resultado gp-resultado--derrota">Derrota</h2>}
         {esEmpate && <h2 className="gp-resultado">Empate técnico</h2>}
-        {partida.modalidad === "elementales" && (
+        <p className={claseElo}>{textoElo}</p>
+
+        {esElementales ? (
           <div className="gp-marcador-final" title="Casillas marcadas">
             <span className="gp-marcador-final-num">{misCasillas}</span>
             <span className="gp-marcador-final-sep">-</span>
             <span className="gp-marcador-final-num">{casillasRival}</span>
             <span className="gp-marcador-final-leyenda">casillas marcadas (tú - rival)</span>
+          </div>
+        ) : (
+          <div className="gp-marcador-final" title="Vidas restantes">
+            <span className="gp-marcador-final-num">{formatoVidas(misVidas)}</span>
+            <span className="gp-marcador-final-sep">-</span>
+            <span className="gp-marcador-final-num">{formatoVidas(vidasRival)}</span>
+            <span className="gp-marcador-final-leyenda">vidas (tú - rival)</span>
           </div>
         )}
 

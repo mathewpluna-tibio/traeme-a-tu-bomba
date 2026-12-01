@@ -1,6 +1,15 @@
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getDatabase } = require("firebase-admin/database");
 const { determinarRango, calcularPuntosVictoria } = require("./elo");
 const { registrarProgreso, establecerProgresoRacha } = require("./misiones");
+
+async function guardarCambioElo(partidaId, cambios) {
+  try {
+    await getDatabase().ref(`partidas/${partidaId}/cambioElo`).set(cambios);
+  } catch (err) {
+    console.error(`[Competitivo] No se pudo guardar el cambio de Elo de ${partidaId}:`, err.message);
+  }
+}
 
 async function aplicarResultadoCompetitivo(partidaId, partida, resultado) {
   const uids = Object.keys(partida.jugadores);
@@ -48,6 +57,10 @@ async function aplicarResultadoCompetitivo(partidaId, partida, resultado) {
     const puntos = calcularPuntosVictoria(eloGanador, eloPerdedor);
     const nuevoEloGanador = eloGanador + puntos;
     const nuevoEloPerdedor = Math.max(0, eloPerdedor - puntos);
+    await guardarCambioElo(partidaId, {
+      [uidGanador]: nuevoEloGanador - eloGanador,
+      [uidPerdedor]: nuevoEloPerdedor - eloPerdedor,
+    });
 
     const statsGanador = uidGanador === uidA ? statsBaseA : statsBaseB;
     const statsPerdedor = uidPerdedor === uidA ? statsBaseA : statsBaseB;
@@ -96,7 +109,6 @@ async function aplicarResultadoCompetitivo(partidaId, partida, resultado) {
 
     let nuevoEloA, nuevoEloB;
     if (esElementales) {
-      // RQF del Modo Extra: Bombas Elementales - un empate reparte 15/15
       nuevoEloA = eloA + 15;
       nuevoEloB = eloB + 15;
     } else if (eloA === eloB) {
@@ -109,6 +121,7 @@ async function aplicarResultadoCompetitivo(partidaId, partida, resultado) {
       nuevoEloA = eloA + 10;
       nuevoEloB = eloB - 10;
     }
+    await guardarCambioElo(partidaId, { [uidA]: nuevoEloA - eloA, [uidB]: nuevoEloB - eloB });
 
     await Promise.all([
       actualizarPerfilTrasPartida(uidA, modalidad, {

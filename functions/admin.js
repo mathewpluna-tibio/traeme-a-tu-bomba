@@ -4,6 +4,7 @@ const { getAuth } = require("firebase-admin/auth");
 const { getDatabase } = require("firebase-admin/database");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { CATALOGO_TIENDA } = require("./tienda");
+const { LOGROS } = require("./misionesCatalogo");
 const { TIPOS_EVENTO, invalidarCacheEventos } = require("./eventos");
 
 function exigirAdmin(request) {
@@ -40,10 +41,12 @@ function validarCosmetico(c) {
   if (tipo !== "titulo" && valor === "Default") {
     throw new HttpsError("invalid-argument", "El cosmético Default no puede ser recompensa.");
   }
-  // RQNF-MIS-03: lo que da un evento no puede conseguirse por otro medio,
-  // así que no puede ser algo que ya se vende en la Tienda.
   if (CATALOGO_TIENDA.some((i) => i.tipo === tipo && i.id === valor)) {
     throw new HttpsError("invalid-argument", `"${valor}" ya se vende en la Tienda; no puede ser exclusivo de un evento.`);
+  }
+  const campoLogro = { marco: "marcoDesbloqueado", banner: "bannerDesbloqueado", titulo: "tituloDesbloqueado" }[tipo];
+  if (LOGROS.some((l) => l[campoLogro] === valor)) {
+    throw new HttpsError("invalid-argument", `"${valor}" ya es recompensa de un logro; no puede ser exclusivo de un evento.`);
   }
   return { tipo, id: valor };
 }
@@ -65,7 +68,6 @@ function validarMision(m, i) {
   };
 }
 
-// RQNF-ADM-02B: límites de las fechas de un evento.
 const HORA_MS = 60 * 60 * 1000;
 const DIA_MS = 24 * HORA_MS;
 const LIMITES_EVENTO = {
@@ -75,7 +77,6 @@ const LIMITES_EVENTO = {
   margenPasadoMs: 5 * 60 * 1000, // tolerancia por diferencia de reloj del navegador
 };
 
-// RQF-ADM-02 · crear / editar evento
 const guardarEvento = onCall(async (request) => {
   const adminUid = exigirAdmin(request);
   const { id, evento } = request.data || {};
@@ -107,8 +108,6 @@ const guardarEvento = onCall(async (request) => {
   }
 
   const firestore = getFirestore();
-  // Un evento nuevo no puede empezar en el pasado. Al editar uno que ya
-  // comenzó se permite conservar su inicio original.
   let inicioOriginalMs = null;
   if (id) {
     const actual = await firestore.collection("eventos").doc(id).get();
@@ -156,7 +155,6 @@ const guardarEvento = onCall(async (request) => {
   return { exito: true, id: ref.id };
 });
 
-// RQF-ADM-02 · eliminar evento
 const eliminarEvento = onCall(async (request) => {
   const adminUid = exigirAdmin(request);
   const id = request.data?.id;
@@ -167,7 +165,6 @@ const eliminarEvento = onCall(async (request) => {
   return { exito: true };
 });
 
-// RQF-ADM-03 · banear / desbanear
 const banearUsuario = onCall(async (request) => {
   const adminUid = exigirAdmin(request);
   const { uid, baneado, motivo } = request.data || {};
@@ -216,7 +213,6 @@ const banearUsuario = onCall(async (request) => {
   return { exito: true };
 });
 
-// RQF-ADM-04 · forzar cambio de nombre
 const forzarCambioNombre = onCall(async (request) => {
   const adminUid = exigirAdmin(request);
   const { uid, username } = request.data || {};

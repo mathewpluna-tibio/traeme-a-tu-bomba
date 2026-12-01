@@ -19,12 +19,9 @@ export const TIPOS_EVENTO = [
 
 export const etiquetaTipo = (id) => TIPOS_EVENTO.find((t) => t.id === id)?.label || id;
 
-/** Marcos/banners que NO se venden en la Tienda y pueden ser exclusivos de
- * evento. Para sumar uno nuevo basta registrarlo en data/cosmeticos.js con
- * `precio: null` y aparece aquí solo (la imagen sí hay que agregarla). */
 export function cosmeticosDeEvento(tipo) {
   const catalogo = tipo === "marco" ? MARCOS : BANNERS;
-  return Object.values(catalogo).filter((c) => c.precio == null && c.id !== "Default");
+  return Object.values(catalogo).filter((c) => c.origen === "evento");
 }
 
 export function nombreCosmetico(c) {

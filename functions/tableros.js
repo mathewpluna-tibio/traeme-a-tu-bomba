@@ -22,8 +22,7 @@ function obtenerConfigTablero(tipo, ronda) {
   return configTipo[ronda] || configTipo.default;
 }
 
-// Genera el objeto de casillas vacías para un tablero,
-// respetando el hueco central en el caso del tipo "anillo"
+// Genera el objeto de casillas vacías para un tablero
 function generarCasillas(tipo, ronda) {
   const config = obtenerConfigTablero(tipo, ronda);
   const { filas, columnas, huecoCentro } = config;
@@ -43,9 +42,7 @@ function generarCasillas(tipo, ronda) {
         const enHuecoCol = c >= inicioHuecoCol && c < inicioHuecoCol + huecoCentro;
         if (enHuecoFila && enHuecoCol) continue;
       }
-      // Antes: { bombas: [], segura: null }  -> colapsaba a vacío
-      // Ahora: usamos "segura: false" como estado inicial real (no null),
-      // y omitimos "bombas" hasta que exista al menos una bomba real.
+
       casillas[`${f}_${c}`] = { segura: false };
     }
   }

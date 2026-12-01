@@ -1,4 +1,3 @@
-
 .gp-page {
   --gp-bg: #0f1015;
   --gp-card: #1c1d27;
@@ -318,6 +317,9 @@
 .gp-marcador-final-num { font-family: "Baloo 2", sans-serif; font-size: 44px; font-weight: 800; line-height: 1; color: var(--gp-text); }
 .gp-marcador-final-sep { font-family: "Baloo 2", sans-serif; font-size: 32px; font-weight: 800; color: var(--gp-muted); }
 .gp-marcador-final-leyenda { flex-basis: 100%; font-size: 12px; font-weight: 700; color: var(--gp-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.gp-elo-final { margin: -4px 0 4px; text-align: center; font-family: "Baloo 2", sans-serif; font-size: 22px; font-weight: 800; color: var(--gp-muted); }
+.gp-elo-final--sube { color: #4ade80; }
+.gp-elo-final--baja { color: #ff6b6b; }
 .gp-resultado--victoria { color: var(--gp-gold); }
 .gp-resultado--derrota { color: #ff6b6b; }
 .gp-page .modal-overlay {
@@ -353,7 +355,6 @@
   .gp-board { padding: 12px; }
   .gp-board-grid { gap: 4px; --cell: max(26px, min(56px, calc((100vw - 60px) / var(--cols)))); }
 }
-/* RQF-MEN-06D: aviso de rival encontrado al iniciar la partida (no bloquea) */
 .gp-aviso-inicio {
   position: fixed;
   top: 18px;

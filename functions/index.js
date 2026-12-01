@@ -224,6 +224,19 @@ function transactionConTimeout(ref, updateFn, timeoutMs = 3000) {
   ]);
 }
 
+const UMBRAL_SENOR = 1000; // Elo mínimo del rango "Señor de las Bombas"
+const UMBRAL_SENOR_SIN_LIMITE = 1150;
+
+function aceptaRival(miElo, eloRival, tiempoMs) {
+  const sinLimite = miElo >= UMBRAL_SENOR_SIN_LIMITE;
+  if (sinLimite && eloRival < UMBRAL_SENOR) return false;
+
+  let tolerancia = 30;
+  if (tiempoMs >= 15000) tolerancia = sinLimite ? Infinity : 150;
+  else if (tiempoMs >= 5000) tolerancia = 60;
+  return Math.abs(eloRival - miElo) <= tolerancia;
+}
+
 async function intentarEmparejar(modalidad, uid, jugador) {
   console.log(`[Matchmaking] Iniciando para uid=${uid}, modalidad=${modalidad}`);
 
@@ -246,36 +259,16 @@ async function intentarEmparejar(modalidad, uid, jugador) {
     return;
   }
 
-// Reemplaza este bloque completo dentro de intentarEmparejar:
+  const ahora = Date.now();
+  const tiempoEsperando = ahora - jugador.timestamp;
 
-const ahora = Date.now();
-const tiempoEsperando = ahora - jugador.timestamp;
+  const candidatosValidos = candidatos.filter((c) => {
+    if ((jugador.esInvitado === true) !== (c.esInvitado === true)) return false;
 
-const UMBRAL_SENOR = 1000;
-const UMBRAL_SENOR_SIN_LIMITE = 1150;
+    const tiempoMax = Math.max(tiempoEsperando, ahora - c.timestamp);
 
-const candidatosValidos = candidatos.filter((c) => {
-  // Invitados y usuarios registrados tienen colas separadas: un invitado
-  // solo juega contra invitados y un registrado solo contra registrados.
-  if ((jugador.esInvitado === true) !== (c.esInvitado === true)) return false;
-
-  const tiempoEsperandoCandidato = ahora - c.timestamp;
-  const tiempoMax = Math.max(tiempoEsperando, tiempoEsperandoCandidato);
-
-  if (jugador.elo >= UMBRAL_SENOR_SIN_LIMITE) {
-    if (c.elo < UMBRAL_SENOR) return false;
-
-    let tolerancia = 30;
-    if (tiempoMax >= 15000) tolerancia = Infinity;
-    else if (tiempoMax >= 5000) tolerancia = 60;
-    return Math.abs(c.elo - jugador.elo) <= tolerancia;
-  }
-
-  let tolerancia = 30;
-  if (tiempoMax >= 15000) tolerancia = 150;
-  else if (tiempoMax >= 5000) tolerancia = 60;
-  return Math.abs(c.elo - jugador.elo) <= tolerancia;
-});
+    return aceptaRival(jugador.elo, c.elo, tiempoMax) && aceptaRival(c.elo, jugador.elo, tiempoMax);
+  });
 
   if (candidatosValidos.length === 0) {
     console.log(`[Matchmaking] Ningún candidato dentro de tolerancia, saliendo.`);
@@ -380,8 +373,6 @@ const candidatosValidos = candidatos.filter((c) => {
             congeladoPorTurnos: 0,
           },
         },
-        // El reloj del primer turno arranca cuando los dos entran
-        // (confirmarEntradaPartida).
         turnoActual: { uidActivo: uidAzul },
         esperandoJugadores: true,
         esperandoDesde: ahora,
@@ -429,16 +420,6 @@ const candidatosValidos = candidatos.filter((c) => {
   }
 }
 
-// ---------------------------------------------------------------------------
-// TRANSACCIONES DE PARTIDA
-// Todas las jugadas de Estándar y Venenosas modifican la partida dentro de una
-// transacción: si dos llamadas llegan a la vez (un clic justo cuando se acaba
-// el turno, los dos clientes pidiendo el timeout, una conexión lenta que
-// reintenta...), solo una se aplica y la otra ve el estado ya actualizado.
-// Antes, una jugada "vieja" podía escribirse encima de la ronda siguiente y
-// dejar la partida rota (casilla segura en el tablero nuevo, ronda saltada...).
-// ---------------------------------------------------------------------------
-
 const DURACION_TURNO_COLOCACION_MS = 30000;
 // Margen para jugadas hechas a tiempo que tardan en llegar al servidor.
 const GRACIA_TURNO_MS = 800;
@@ -446,12 +427,6 @@ const GRACIA_TURNO_MS = 800;
 const ESPERA_MAXIMA_JUGADORES_MS = 20000;
 const TIEMPO_VISIBLE_BOMBA_MS = 3000;
 
-/**
- * Ejecuta `fn(partida)` dentro de una transacción sobre partidas/{id}.
- * `fn` modifica la partida recibida y devuelve `info` (cualquier valor que no
- * sea undefined) para guardar los cambios, o undefined para no escribir nada.
- * Si `fn` lanza un HttpsError, la transacción se cancela y el error se relanza.
- */
 async function transaccionPartida(partidaId, fn) {
   let rechazo = null;
   let info;
@@ -557,8 +532,6 @@ exports.onPartidaCreada = onValueWritten(
   }
 );
 
-// Cada cliente la llama al abrir la partida (y cada pocos segundos mientras
-// se espera al rival). Cuando los dos están dentro, empieza el primer turno.
 exports.confirmarEntradaPartida = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Debes iniciar sesión.");
@@ -868,10 +841,6 @@ function duracionSonidoDetonacion(bombas) {
 
 const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Prepara la siguiente ronda sobre el objeto `partida` (dentro de una
- * transacción). Devuelve false si ya se jugaron las 10 rondas (RQNF-GAM-10).
- */
 function prepararNuevaRonda(partida, uidInicial) {
   const nuevaRonda = partida.ronda + 1;
   if (nuevaRonda > 10) return false;
@@ -944,7 +913,6 @@ async function terminarPartida(partidaId, decidir) {
   );
 }
 
-// RQNF-GAM-10: límite de rondas alcanzado, se decide por vidas restantes.
 async function resolverDesempatePorRondas(partidaId) {
   await terminarPartida(partidaId, (p) => {
     const [uidA, uidB] = Object.keys(p.jugadores);
