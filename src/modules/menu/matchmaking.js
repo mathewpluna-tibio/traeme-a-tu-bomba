@@ -1,4 +1,4 @@
-import { ref, set, remove, update } from "firebase/database";
+import { ref, set, remove, update, onDisconnect } from "firebase/database";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { rtdb, db } from "../../firebase/config";
 
@@ -14,7 +14,12 @@ export async function unirseACola(modalidad, uid, clase, esInvitado) {
     }
   }
 
-  await set(ref(rtdb, `colaEspera/${modalidad}/${uid}`), {
+  const colaRef = ref(rtdb, `colaEspera/${modalidad}/${uid}`);
+  // Si se cierra la pestaña o el navegador, o se pierde la conexión, el
+  // servidor de Firebase borra la búsqueda por su cuenta. Así nadie queda
+  // "buscando" sin estar en el juego.
+  await onDisconnect(colaRef).remove();
+  await set(colaRef, {
     elo,
     esInvitado: !!esInvitado,
     clase: clase || "sin_clase",
@@ -31,7 +36,9 @@ export async function unirseACola(modalidad, uid, clase, esInvitado) {
 }
 
 export async function salirDeCola(modalidad, uid) {
-  await remove(ref(rtdb, `colaEspera/${modalidad}/${uid}`));
+  const colaRef = ref(rtdb, `colaEspera/${modalidad}/${uid}`);
+  await onDisconnect(colaRef).cancel();
+  await remove(colaRef);
 }
 
 export async function refrescarEnCola(modalidad, uid) {

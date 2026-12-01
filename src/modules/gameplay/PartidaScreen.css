@@ -119,10 +119,15 @@
   text-overflow: ellipsis;
 }
 
-.gp-lives { display: flex; gap: 3px; flex-shrink: 0; }
-.gp-heart { position: relative; font-size: 22px; line-height: 1; color: rgba(255, 77, 109, 0.22); }
-.gp-heart::before { content: "♥"; }
-.gp-heart-fill { position: absolute; left: 0; top: 0; overflow: hidden; color: #ff4d6d; white-space: nowrap; }
+.gp-lives { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+/* Número de vidas junto a los corazones, del mismo color */
+.gp-lives-num { margin-left: 5px; font-size: 18px; font-weight: 800; line-height: 1; color: #ff4d6d; font-variant-numeric: tabular-nums; }
+/* Rival (lado derecho): el número va del lado de afuera */
+.gp-player--der .gp-lives-num { order: -1; margin-left: 0; margin-right: 5px; }
+/* Corazones en SVG: el tamaño lo da --gp-heart (se achica en celular) */
+.gp-heart { --gp-heart: 22px; position: relative; display: block; width: var(--gp-heart); height: var(--gp-heart); flex-shrink: 0; color: rgba(255, 77, 109, 0.22); }
+.gp-heart-svg { display: block; width: var(--gp-heart); height: var(--gp-heart); }
+.gp-heart-fill { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; color: #ff4d6d; }
 
 .gp-extra {
   display: flex;
@@ -354,6 +359,8 @@
   .gp-round { order: -1; width: 100%; }
   .gp-board { padding: 12px; }
   .gp-board-grid { gap: 4px; --cell: max(26px, min(56px, calc((100vw - 60px) / var(--cols)))); }
+  .gp-heart { --gp-heart: 18px; }
+  .gp-lives-num { font-size: 15px; }
 }
 .gp-aviso-inicio {
   position: fixed;

@@ -1,6 +1,6 @@
 // src/hooks/useSesionUnica.js
 import { useEffect } from "react";
-import { ref, onDisconnect, set, onValue,remove } from "firebase/database";
+import { ref, onDisconnect, set, onValue, runTransaction } from "firebase/database";
 import { rtdb } from "../firebase/config";
 import { useAuth } from "../context/AuthContext";
 
@@ -25,7 +25,7 @@ export function useSesionUnica() {
 
     return () => {
       unsubscribe();
-      remove(sesionRef).catch(() => {});
+      runTransaction(sesionRef, (actual) => (actual === sesionId ? null : undefined)).catch(() => {});
     };
   }, [user]);
 }

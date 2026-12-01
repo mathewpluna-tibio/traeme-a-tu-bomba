@@ -53,7 +53,6 @@ export default function FasePreparacion({ partidaId, partida, perfiles = {} }) {
     if (!esMiTurno) yaFinalizoTurno.current = false;
   }, [esMiTurno]);
 
-  // Cuenta regresiva visible para ambos; solo quien tiene el turno pide el timeout.
   useEffect(() => {
     if (!finalizaEn) {
       setSegundosRestantes(null);
@@ -62,7 +61,7 @@ export default function FasePreparacion({ partidaId, partida, perfiles = {} }) {
     const tick = () => {
       const restante = Math.max(0, Math.ceil((finalizaEn - (Date.now() + offset)) / 1000));
       setSegundosRestantes(restante);
-      if (restante === 0 && esMiTurno) {
+      if (restante === 0) {
         verificarTimeoutCallable({ partidaId }).catch((err) =>
           console.error("Error verificando timeout:", err)
         );
@@ -71,7 +70,7 @@ export default function FasePreparacion({ partidaId, partida, perfiles = {} }) {
     tick();
     const intervalo = setInterval(tick, 1000);
     return () => clearInterval(intervalo);
-  }, [finalizaEn, partidaId, esMiTurno, offset]);
+  }, [finalizaEn, partidaId, offset]);
 
   const handleCasillaClick = async (casillaClave) => {
     if (colocando || !esMiTurno || bombasRestantes <= 0) return;

@@ -4,17 +4,34 @@ import MarcoPerfil from "../perfil/MarcoPerfil";
 
 const TAM_MARCO = 54;
 
+const formatoVidas = (v) => String(Math.round(Math.max(0, v) * 100) / 100);
+
+const RUTA_CORAZON =
+  "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+
+function SvgCorazon({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={RUTA_CORAZON} fill="currentColor" />
+    </svg>
+  );
+}
+
 function Corazones({ vidas = 0 }) {
   return (
-    <div className="gp-lives" title={`${vidas} ${vidas === 1 ? "vida" : "vidas"}`}>
+    <div className="gp-lives" title={`${formatoVidas(vidas)} ${vidas === 1 ? "vida" : "vidas"}`}>
       {[0, 1, 2].map((i) => {
         const relleno = Math.max(0, Math.min(1, vidas - i));
         return (
           <span key={i} className="gp-heart">
-            <span className="gp-heart-fill" style={{ width: `${relleno * 100}%` }}>♥</span>
+            <SvgCorazon className="gp-heart-svg" />
+            <span className="gp-heart-fill" style={{ width: `${relleno * 100}%` }}>
+              <SvgCorazon className="gp-heart-svg" />
+            </span>
           </span>
         );
       })}
+      <span className="gp-lives-num">{formatoVidas(vidas)}</span>
     </div>
   );
 }
@@ -57,10 +74,6 @@ function PanelJugador({ etiqueta, jugador, alinear = "izq" }) {
   );
 }
 
-/**
- * HUD de la partida (diseño del tablero de tu compañero): jugador, bloque
- * central de ronda/tiempo y rival.
- */
 export default function HudPartida({ titulo, fase, segundos, centro, yo, rival }) {
   return (
     <header className="gp-hud">

@@ -51,7 +51,7 @@ function validarAccionEnTiempoElemental(partida, { numeroTurno, enviadoEn }) {
     throw new HttpsError("failed-precondition", "Se acabó el tiempo de tu turno.");
   }
 }
-const { onValueWritten } = require("firebase-functions/v2/database");
+const { onValueWritten, onValueDeleted } = require("firebase-functions/v2/database");
 const { getDatabase } = require("firebase-admin/database");
 const { initializeApp, getApps } = require("firebase-admin/app");
 
@@ -237,6 +237,47 @@ function aceptaRival(miElo, eloRival, tiempoMs) {
   return Math.abs(eloRival - miElo) <= tolerancia;
 }
 
+// Un jugador en la cola solo cuenta si sigue conectado: tiene sesión activa
+// y su navegador avisó hace poco que sigue buscando (cada 4 s). Si no, se le
+// saca de la cola para no emparejar a nadie con un jugador que ya se fue.
+const PING_MAXIMO_COLA_MS = 15000;
+
+async function sigueEnElJuego(modalidad, uid, datos) {
+  const ultimoAviso = datos.ultimoPing || datos.timestamp || 0;
+  const conPing = Date.now() - ultimoAviso <= PING_MAXIMO_COLA_MS;
+  const sesion = conPing ? await rtdb.ref(`sesionActiva/${uid}`).once("value") : null;
+  if (conPing && sesion.exists()) return true;
+
+  console.log(`[Matchmaking] ${uid} ya no está conectado, se le saca de la cola de ${modalidad}.`);
+  await rtdb.ref(`colaEspera/${modalidad}/${uid}`).remove().catch(() => {});
+  return false;
+}
+
+// Al cerrarse la sesión (pestaña o navegador cerrados, conexión perdida) se
+// borra su búsqueda de partida y se cancelan los lobbies que tenga abiertos.
+exports.onSesionCerrada = onValueDeleted("/sesionActiva/{uid}", async (event) => {
+  const { uid } = event.params;
+  // Si en unos segundos vuelve a haber sesión (recargó la página o abrió el
+  // juego en otra pestaña), no se cancela nada.
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  if ((await rtdb.ref(`sesionActiva/${uid}`).once("value")).exists()) return;
+
+  const updates = {};
+  for (const modalidad of ["estandar", "venenosas", "elementales"]) {
+    updates[`colaEspera/${modalidad}/${uid}`] = null;
+  }
+
+  const lobbies = await rtdb.ref("lobbies").orderByChild("creador").equalTo(uid).once("value");
+  lobbies.forEach((lobby) => {
+    if (lobby.child("estado").val() === "esperando") {
+      updates[`lobbies/${lobby.key}/estado`] = "cancelada";
+    }
+  });
+
+  await rtdb.ref().update(updates);
+  console.log(`[Sesión] ${uid} se desconectó: búsqueda y lobbies abiertos cancelados.`);
+});
+
 async function intentarEmparejar(modalidad, uid, jugador) {
   console.log(`[Matchmaking] Iniciando para uid=${uid}, modalidad=${modalidad}`);
 
@@ -250,9 +291,15 @@ async function intentarEmparejar(modalidad, uid, jugador) {
   const snapshot = await colaRef.once("value");
   const cola = snapshot.val() || {};
 
-  const candidatos = Object.entries(cola)
-    .filter(([otroUid]) => otroUid !== uid)
-    .map(([otroUid, datos]) => ({ uid: otroUid, ...datos }));
+  const candidatos = (
+    await Promise.all(
+      Object.entries(cola)
+        .filter(([otroUid]) => otroUid !== uid)
+        .map(async ([otroUid, datos]) =>
+          (await sigueEnElJuego(modalidad, otroUid, datos)) ? { uid: otroUid, ...datos } : null
+        )
+    )
+  ).filter(Boolean);
 
   if (candidatos.length === 0) {
     console.log(`[Matchmaking] Sin candidatos, saliendo.`);

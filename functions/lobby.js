@@ -247,6 +247,12 @@ const unirseALobby = onCall(async (request) => {
   if (lobby.creador === uid) {
     throw new HttpsError("failed-precondition", "No puedes unirte a tu propio lobby.");
   }
+  // Si quien creó el lobby ya cerró el juego, no se puede empezar la partida.
+  const sesionCreador = await rtdb.ref(`sesionActiva/${lobby.creador}`).once("value");
+  if (!sesionCreador.exists()) {
+    await lobbyRef.child("estado").set("cancelada");
+    throw new HttpsError("failed-precondition", "Quien creó el lobby ya no está conectado.");
+  }
   if (lobby.uidRetado && lobby.uidRetado !== uid) {
     throw new HttpsError("permission-denied", "Este reto es para otro jugador.");
   }
