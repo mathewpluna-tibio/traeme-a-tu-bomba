@@ -16,8 +16,7 @@ export function useRanking(modalidad, categoria) {
       setError("");
       try {
         const campo = `estadisticas.${modalidad}.${categoria}`;
-        // RQNF-RAN-01C: los desempates se resuelven en la misma consulta
-        // indexada de Firestore con orderBy() adicionales.
+
         const desempates = (DESEMPATES[categoria] || []).map(([c, dir]) =>
           orderBy(`estadisticas.${modalidad}.${c}`, dir)
         );

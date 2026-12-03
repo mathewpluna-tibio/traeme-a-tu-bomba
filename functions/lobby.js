@@ -20,8 +20,6 @@ function retoVencido(lobby, ahora = Date.now()) {
   return !!lobby?.expiraEn && ahora >= lobby.expiraEn;
 }
 
-// RQNF-AMI-02: el lobby pasa a "expirada" y se borra la invitación; el
-// retador y el retado escuchan ese estado y muestran el aviso.
 async function expirarLobby(rtdb, lobbyId, lobby) {
   const updates = {
     [`lobbies/${lobbyId}/estado`]: "expirada",

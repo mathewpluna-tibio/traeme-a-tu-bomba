@@ -19,7 +19,6 @@ export default function RankingsPage({ onVolver, onVerPerfil }) {
     setCategoria(CATEGORIA_POR_DEFECTO[nuevaModalidad] || "elo");
   };
 
-  // RQF-RAN-02C: posición del propio jugador si está en el Top 100
   const miFila = user ? jugadores.find((j) => j.uid === user.uid) : null;
 
   const etiquetaCategoria = categoriasDisponibles.find((c) => c.key === categoria)?.label;

@@ -3,7 +3,6 @@ import { getAuth, EmailAuthProvider, reauthenticateWithCredential, updatePasswor
 import { usePreferencias } from "../../hooks/usePreferencias";
 import "./Configuracion.css";
 
-// RQNF-ING-03: mínimo 8 caracteres, una mayúscula y un carácter especial.
 function validarContrasena(c) {
   if (c.length < 8) return "La nueva contraseña debe tener al menos 8 caracteres.";
   if (!/[A-Z]/.test(c)) return "La nueva contraseña debe incluir al menos una mayúscula.";
@@ -93,7 +92,7 @@ function CambiarContrasena() {
         Confirmar nueva contraseña
         <input className="cf-input" type="password" autoComplete="new-password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} required />
       </label>
-      <p className="cf-hint">Mínimo 8 caracteres, una mayúscula y un carácter especial.</p>
+      <p className="cf-hint">{'Mínimo 8 caracteres, una mayúscula y un carácter especial ! @ # $ % ^ & * " ( ) , . ? : { } | < >'}</p>
       {error && <p className="cf-error" role="alert">{error}</p>}
       {ok && <p className="cf-ok" role="status">{ok}</p>}
       <button type="submit" className="cf-btn" disabled={ocupado}>
@@ -103,10 +102,6 @@ function CambiarContrasena() {
   );
 }
 
-/**
- * Configuración del jugador: cambio de contraseña (RQF-CFG-01) y
- * preferencias de efectos de sonido y música (RQF-CFG-02 / 03).
- */
 export default function ConfiguracionPage({ user: userProp, onVolver, onCerrarSesion }) {
   const user = userProp || getAuth().currentUser;
   const prefs = usePreferencias();

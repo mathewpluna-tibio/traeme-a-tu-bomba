@@ -104,7 +104,7 @@ export default function RegisterForm({ onBack, onSuccess }) {
         />
 
         <p className="gm-auth-hint">
-          Mínimo 8 caracteres, una mayúscula y un carácter especial.
+          {'Mínimo 8 caracteres, una mayúscula y un carácter especial ! @ # $ % ^ & * " ( ) , . ? : { } | < >'}
         </p>
 
         {error && <p className="gm-auth-error">{error}</p>}

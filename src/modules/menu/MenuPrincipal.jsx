@@ -435,6 +435,9 @@ export default function MenuPrincipal() {
             Misiones diarias
           </h2>
           <span className="gm-panel-timer" title="Tiempo para la renovación de misiones">
+            Todas las misiones diarias otorgan 10 coronas
+          </span>
+          <span className="gm-panel-timer" title="Tiempo para la renovación de misiones">
             Se renuevan en {tiempoHastaRenovacion(ahoraEvento)}
           </span>
         </header>

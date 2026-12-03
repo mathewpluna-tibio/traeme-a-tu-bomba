@@ -2,9 +2,9 @@
 const MISIONES_DIARIAS = [
   { id: "jugar_3_estandar", descripcion: "Juega 3 partidas en modo Estándar", tipo: "partida_jugada_estandar", objetivo: 3, recompensaCoronas: 10 },
   { id: "descubrir_10_seguras", descripcion: "Descubre 10 casillas seguras", tipo: "casilla_segura_descubierta", objetivo: 10, recompensaCoronas: 10 },
-  { id: "usar_bombota", descripcion: "Juega una partida usando la Bombota", tipo: "partida_con_bombota", objetivo: 1, recompensaCoronas: 8 },
-  { id: "ganar_1_partida", descripcion: "Gana 1 partida", tipo: "victoria", objetivo: 1, recompensaCoronas: 12 },
-  { id: "colocar_15_bombas", descripcion: "Coloca 15 bombas en total", tipo: "bomba_colocada", objetivo: 15, recompensaCoronas: 8 },
+  { id: "usar_bombota", descripcion: "Juega una partida usando la Bombota", tipo: "partida_con_bombota", objetivo: 1, recompensaCoronas: 10 },
+  { id: "ganar_1_partida", descripcion: "Gana 1 partida", tipo: "victoria", objetivo: 1, recompensaCoronas: 10 },
+  { id: "colocar_15_bombas", descripcion: "Coloca 15 bombas en total", tipo: "bomba_colocada", objetivo: 15, recompensaCoronas: 10 },
 ];
 
 const LOGROS = [

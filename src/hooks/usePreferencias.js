@@ -5,9 +5,6 @@ import { db } from "../firebase/config";
 import { setEfectosActivos } from "../modules/gameplay/efectos/sonidos";
 import { setMusicaActiva } from "../modules/gameplay/efectos/musica";
 
-// Preferencias de audio (RQNF-CFG-02 y RQNF-CFG-03): se guardan en Firestore,
-// en preferencias/{uid}, y se aplican en cuanto el jugador inicia sesión.
-// Los invitados no tienen documento: sus preferencias solo viven en esta sesión.
 const POR_DEFECTO = { efectosActivos: true, musicaActiva: true };
 
 function aplicar(prefs) {
@@ -15,9 +12,6 @@ function aplicar(prefs) {
   setMusicaActiva(prefs.musicaActiva);
 }
 
-// No depende de que el componente reciba `user`: escucha la sesión de Firebase
-// por sí mismo, así basta con llamar `usePreferencias()` en un componente que
-// esté montado mientras hay sesión (por ejemplo el menú principal).
 export function usePreferencias() {
   const [user, setUser] = useState(() => getAuth().currentUser);
   const [prefs, setPrefs] = useState(POR_DEFECTO);
